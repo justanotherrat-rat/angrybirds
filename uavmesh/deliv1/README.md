@@ -52,7 +52,7 @@ Caveat: the reference was re-typed from the pasted listing, not extracted by scr
 inside ns-3.
 
 ## Assumptions still open
-* `gainKuUav` default 25 dBi (old code and flag list) although the scope table says 30.
-* Tx power flags are watts (old code: `WattsToDbm`).
+* `gainKuUav` default 25 dBi.
+* Tx power flags are watts.
 * `--stepS` mismatch with the CSV t_s is fatal; `--nUav` (default 1) is new.
 * Distance mismatch (> 1 m) between dist_m and positions is a warning.
