@@ -11,10 +11,10 @@ is missing the script stops WITHOUT writing anything, and a .bak copy is kept wh
     * SIGNAL_MIN_DBM  -70 -> -100 dBm and LATENCY_MAX_MS 20 -> 50 ms (the scope's objectives).
   run_pipeline.py (and run_replications.py, which imports it)
     * multi-file ns-3 program support. Default behaviour is unchanged (a single uav_mesh_eval.cc next
-      to the scripts is copied to scratch/ as before). If <scripts>/uavmesh/src/uav_mesh_eval_main.cc
-      exists, or --cc-file points at a DIRECTORY, every *.cc / *.h in that directory is mirrored into
-      <ns3-root>/scratch/uav_mesh_eval/ (changed files only, stale files removed) and run as
-      scratch/uav_mesh_eval.
+      to the scripts is copied to scratch/ as before). If <scripts>/uavmesh/deliv<N>/src/uav_mesh_eval_main.cc
+      exists (the highest N wins), or --cc-file points at a DIRECTORY, every *.cc / *.h in that directory is mirrored into
+      <ns3-root>/scratch/uav_mesh_eval/ (changed files only, stale files removed; `./ns3 configure`
+      is run when the file set changed) and run as scratch/uav_mesh_eval/uav_mesh_eval_main.
 
 Neither script ever passed --dataRateMbps / --lbandRateMbps, so nothing needs removing there.
 Re-running the script is safe: already-applied edits are skipped.
@@ -24,16 +24,26 @@ import sys
 from pathlib import Path
 
 HELPERS = '''PROGRAM_NAME = "uav_mesh_eval"  # scratch/<PROGRAM_NAME>/ for the multi-file layout
+MAIN_STEM = "uav_mesh_eval_main"  # ns-3 names a scratch-subdirectory target after the file holding main()
 
 
 def resolve_ns3_program(cc_arg, here: Path) -> Path:
-    """--cc-file wins (file OR directory). Otherwise use the multi-file tree <here>/uavmesh/src when it
-    contains uav_mesh_eval_main.cc, else the legacy single file <here>/uav_mesh_eval.cc."""
+    """--cc-file wins (file OR directory). Otherwise use the newest multi-file tree
+    <here>/uavmesh/deliv<N>/src (highest N) that contains uav_mesh_eval_main.cc, then the flat layout
+    <here>/uavmesh/src, else the legacy single file <here>/uav_mesh_eval.cc."""
     if cc_arg:
         return Path(cc_arg)
-    multi = here / "uavmesh" / "src"
-    if (multi / "uav_mesh_eval_main.cc").is_file():
-        return multi
+
+    def deliv_no(p: Path) -> int:
+        tag = p.parent.parent.name  # "deliv2"
+        return int(tag[5:]) if tag.startswith("deliv") and tag[5:].isdigit() else -1
+
+    found = sorted((here / "uavmesh").glob("deliv*/src/uav_mesh_eval_main.cc"), key=deliv_no)
+    if found:
+        return found[-1].parent
+    flat = here / "uavmesh" / "src"
+    if (flat / "uav_mesh_eval_main.cc").is_file():
+        return flat
     return here / "uav_mesh_eval.cc"
 
 
@@ -54,6 +64,7 @@ def sync_ns3_program(program: Path, ns3_root: Path) -> Path:
               f"scratch/{PROGRAM_NAME}/ directory; ns-3 will see two programs with one name. "
               f"Delete it.")
     dest = scratch_dir / PROGRAM_NAME
+    before = {p.name for p in dest.iterdir() if p.suffix in (".cc", ".h")} if dest.exists() else None
     dest.mkdir(exist_ok=True)
     wanted = {p.name: p for p in sorted(program.iterdir()) if p.suffix in (".cc", ".h")}
     if not any(n.endswith(".cc") for n in wanted):
@@ -69,7 +80,20 @@ def sync_ns3_program(program: Path, ns3_root: Path) -> Path:
             old.unlink()
             removed += 1
     print(f"[pipeline] {dest}: {len(wanted)} sources, {copied} copied, {removed} stale removed")
+    if before is None or before != set(wanted):
+        # ns-3 only globs scratch sources at configure time: a new directory or a changed file set
+        # is invisible ("Target to build does not exist") until it is reconfigured.
+        print("[pipeline] scratch source set changed -> ./ns3 configure")
+        subprocess.run(["./ns3", "configure"], cwd=ns3_root, check=True)
     return dest
+
+
+def ns3_target_name(scratch_dest: Path) -> str:
+    """Name to pass after `scratch/` in `./ns3 run`. A directory layout runs as
+    scratch/<dir>/<main file stem>; a single file runs as scratch/<stem> (unchanged behaviour)."""
+    if scratch_dest.is_dir():
+        return f"{scratch_dest.name}/{MAIN_STEM}"
+    return scratch_dest.stem
 
 
 def run_ns3(ns3_root: Path, scratch_name: str, export_dir: Path, out_prefix: str,
@@ -83,6 +107,8 @@ EDITS = {
          "    cc_file = resolve_ns3_program(args.cc_file, here)\n"),
         ("    scratch_dest = sync_scratch_file(cc_file, ns3_root)\n",
          "    scratch_dest = sync_ns3_program(cc_file, ns3_root)\n"),
+        ('    scratch_name = scratch_dest.stem  # "uav_mesh_eval"\n',
+         "    scratch_name = ns3_target_name(scratch_dest)\n"),
     ],
     "run_replications.py": [
         ("SIGNAL_MIN_DBM = -70.0\n", "SIGNAL_MIN_DBM = -100.0\n"),
@@ -91,6 +117,8 @@ EDITS = {
          "    cc_file = run_pipeline.resolve_ns3_program(args.cc_file, here)\n"),
         ("    scratch_dest = run_pipeline.sync_scratch_file(cc_file, ns3_root)\n",
          "    scratch_dest = run_pipeline.sync_ns3_program(cc_file, ns3_root)\n"),
+        ("    scratch_name = scratch_dest.stem\n",
+         "    scratch_name = run_pipeline.ns3_target_name(scratch_dest)\n"),
     ],
 }
 

@@ -97,6 +97,7 @@ FlagSet::FlagSet() {
   add("beamK", 'd', "27000");
   add("asymFactor", 'd', "20");         // two-ray asymptotic-phase switch: d > asymFactor*(h1+h2)
   add("minSum", 'd', "0.001");          // two-ray |sum| clamp
+
 }
 
 const FlagSet::Def& FlagSet::get(const std::string& name) const {

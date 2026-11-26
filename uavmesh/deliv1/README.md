@@ -1,9 +1,9 @@
-# uavmesh - deliverable 1 (input loader, propagation model, link-budget report)
+# deliv1 - input loader, propagation model, link-budget report (T1, T7)
 
 Pure C++17, no ns-3 dependency yet, so every piece is unit-testable. Later milestones add the
 ns-3 modules (wifi/channel, routing, traffic, statistics) on top of these sources.
 
-    make test                 # builds with -Wall -Wextra -Wpedantic -Werror and runs T1 + T7
+    make test                 # run from this folder; builds with -Wall -Wextra -Wpedantic -Werror and runs T1 + T7
     make all                  # also builds build/linkbudget
     python3 tools/make_synthetic_scenario.py build/synth
     ./build/linkbudget --dir=build/synth --out=build/synth_out
@@ -52,7 +52,20 @@ Caveat: the reference was re-typed from the pasted listing, not extracted by scr
 inside ns-3.
 
 ## Assumptions still open
-* `gainKuUav` default 25 dBi.
-* Tx power flags are watts.
+* `gainKuUav` default 25 dBi (old code and flag list) although the scope table says 30.
+* Tx power flags are watts (old code: `WattsToDbm`).
 * `--stepS` mismatch with the CSV t_s is fatal; `--nUav` (default 1) is new.
 * Distance mismatch (> 1 m) between dist_m and positions is a warning.
+
+## Reference dataset
+`tests/data/reference/{nodes,links}.csv` is the real 5-ship scenario (12 steps, 8 L + 5 Ku edges per
+step). Hashes are in `SHA256SUMS` and asserted by test `T1_reference_dataset_is_unchanged_and_loads`.
+
+## Runner scripts
+The runner patch script (`update_runners.py`: -100 dBm / 50 ms thresholds and multi-file ns-3 support)
+now lives in `../deliv2/tools/`, because the multi-file ns-3 program only exists from deliverable 2
+and the first version of the script had the wrong run-target name. Neither runner ever passed the
+removed `--dataRateMbps` / `--lbandRateMbps`.
+
+This folder is the frozen deliverable 1: standalone C++17, no ns-3 needed. `../deliv2` contains these
+same modules (plus new network-level flags in `params.*`) together with the ns-3 program.

@@ -301,3 +301,23 @@ TEST(startup_report_flags_negative_margin) {
   CHECK(rep.links == 6 && rep.negativeMargin == 4);
   CHECK(os.str().find("NEGATIVE MARGIN") != std::string::npos);
 }
+
+// ---- committed reference dataset (the real 5-ship scenario from losGenerationBands.py) ----
+TEST(T1_reference_dataset_is_unchanged_and_loads) {
+  const std::string dir = "tests/data/reference";
+  const Scenario sc = loadScenario(dir, 300.0, 1);
+  // Hashes recorded when the dataset was committed: a silent change to the input fails here.
+  CHECK(sc.nodesSha256 == "8ae53652c46077ef35bc32672ce7c6913d3e45f4a2a81a478b7bda1fde45f57c");
+  CHECK(sc.linksSha256 == "7804155fa73af8220345ddb675b7b5a36b1001e3f951f8b6e4090dc23e851765");
+  CHECK(sc.nShips == 5 && sc.nUav == 1 && sc.nSteps == 12);
+  for (int s = 0; s < sc.nSteps; ++s) CHECK(sc.edgeCount[s][0] == 8 && sc.edgeCount[s][1] == 5);
+  CHECK(sc.warnings.empty());
+  // every ship-UAV pair appears on L before Ku in links.csv (run_replications.py keeps the LAST row per pair)
+  const ModelParams mp = modelParamsFromFlags(FlagSet());
+  const auto rows = computeLinkBudget(sc, mp);
+  CHECK(rows.size() == 156);
+  for (size_t k = 1; k < rows.size(); ++k)
+    if (rows[k].band == Band::L && rows[k].step == rows[k - 1].step && rows[k].i == rows[k - 1].i &&
+        rows[k].j == rows[k - 1].j)
+      CHECK(false);  // an L row directly after a Ku row of the same pair would flip which one the runner keeps
+}
