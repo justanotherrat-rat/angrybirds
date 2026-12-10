@@ -172,7 +172,9 @@ def main(sim_time=60, calc_interval=5, n_ships=5,
         )
 
     export_for_ns3(export_dir, calc_interval * 60, snap_ships, snap_uav,
-                   snap_adj_l, snap_adj_ku, satcom_hist=snap_satcom)
+                   snap_adj_l, snap_adj_ku, satcom_hist=snap_satcom,
+                   ships_lla_hist=ships_history_lla,
+                   uav_lla_hist=list(uav_traj_optns.values()))
 
 # dem helpers-------------------------------------------------------------
 
@@ -1187,7 +1189,7 @@ def update_ship_positions_lla(
 #export for ns3 helpers-------------------------------------------------------
 
 def export_for_ns3(out_dir, step_s, ships_enu_hist, uav_enu_hist, adj_l_hist, adj_ku_hist,
-                   satcom_hist=None):
+                   satcom_hist=None, ships_lla_hist=None, uav_lla_hist=None):
     """
     ships_enu_hist : list of (n_ships, 3) arrays - ship ENU *at placement time*
     uav_enu_hist   : list of (3,) arrays          - UAV ENU chosen for that step
@@ -1200,6 +1202,10 @@ def export_for_ns3(out_dir, step_s, ships_enu_hist, uav_enu_hist, adj_l_hist, ad
                      step - Ka-band UAV<->Amos-4 availability. Written to satcom.csv.
                      (The satellite is not a node in nodes.csv/links.csv: it is ~36,000 km
                      away, so it doesn't fit the local ENU frame.)
+    ships_lla_hist : optional list of (n_ships, 3) latitude/longitude/altitude arrays,
+                     aligned with ships_enu_hist. Written with uav_lla_hist to nodes_lla.csv.
+    uav_lla_hist   : optional list of (3,) UAV latitude/longitude/altitude arrays,
+                     aligned with uav_enu_hist.
     A ship-UAV pair can be nonzero in BOTH adj_l_hist and adj_ku_hist at once
     (both bands clear simultaneously); links.csv gets one row per band that's
     clear, so that pair, so ns-3 can bring up both radios independently.
@@ -1207,6 +1213,10 @@ def export_for_ns3(out_dir, step_s, ships_enu_hist, uav_enu_hist, adj_l_hist, ad
     n_steps = len(uav_enu_hist)
     assert len(ships_enu_hist) == n_steps == len(adj_l_hist) == len(adj_ku_hist), \
         "histories differ in length"
+    if (ships_lla_hist is None) != (uav_lla_hist is None):
+        raise ValueError("ships_lla_hist and uav_lla_hist must be provided together")
+    if ships_lla_hist is not None and (len(ships_lla_hist) != n_steps or len(uav_lla_hist) != n_steps):
+        raise ValueError("geographic node histories must match the ENU history length")
     n_ships = np.asarray(ships_enu_hist[0]).shape[0]
     os.makedirs(out_dir, exist_ok=True)
 
@@ -1219,6 +1229,24 @@ def export_for_ns3(out_dir, step_s, ships_enu_hist, uav_enu_hist, adj_l_hist, ad
             for n in range(n_ships):
                 w.writerow([k, t, n, *ships[n]])
             w.writerow([k, t, n_ships, *np.asarray(uav_enu_hist[k], dtype=float)])
+
+    if ships_lla_hist is not None:
+        assert uav_lla_hist is not None
+        with open(os.path.join(out_dir, "nodes_lla.csv"), "w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(["step", "t_s", "node", "lat", "lon", "alt"])
+            for k, (ships_lla, uav_lla) in enumerate(zip(ships_lla_hist, uav_lla_hist)):
+                t = k * step_s
+                ships = np.asarray(ships_lla, dtype=float)
+                uav = np.asarray(uav_lla, dtype=float)
+                if ships.shape != (n_ships, 3) or uav.shape != (3,):
+                    raise ValueError(
+                        f"geographic node history at step {k} must have shapes "
+                        f"({n_ships}, 3) and (3,)"
+                    )
+                for node, (lat, lon, alt) in enumerate(ships):
+                    w.writerow([k, t, node, lat, lon, alt])
+                w.writerow([k, t, n_ships, *uav])
 
     n_edges_l = []
     n_edges_ku = []
