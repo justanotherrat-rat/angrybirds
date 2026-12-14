@@ -1,0 +1,6 @@
+replication,placement,ship,signal_dbm,isolated_steps,data_latency_ms,tel_latency_ms,ku_mbps,ku_offered_mbps,l_mbps,l_offered_mbps,etx,etx_source,signal_verdict,latency_verdict,ku_throughput_verdict,l_throughput_verdict,etx_verdict
+0,default,0,-70.04,0,1.5348,0.4749,1.6407461,1.6407461,0.1270813,0.1270813,2.0,measured,PASS,PASS,N/M,N/M,PASS
+0,default,1,-72.52,0,1.528,0.4735,1.6407461,1.6407461,0.1270799,0.1270799,2.0028,measured,PASS,PASS,N/M,N/M,PASS
+0,default,2,-77.64,0,1.5225,0.6587,1.6407461,1.6407461,0.1270813,0.1270813,2.0031,measured,PASS,PASS,N/M,N/M,PASS
+0,default,3,-78.37,0,1.5155,0.65,1.6407461,1.6407461,0.1270797,0.1270797,2.0017,measured,PASS,PASS,N/M,N/M,PASS
+0,default,4,-67.13,0,1.529,0.4728,1.6407461,1.6407461,0.127079,0.127079,2.0005,measured,PASS,PASS,N/M,N/M,PASS
