@@ -96,7 +96,113 @@ counted once at its final destination. Offered packets come from the settings, s
 
 Values marked **placeholder** are assumptions, not measurements. Replace them with real hardware figures before drawing conclusions about absolute margins.
 
-| parameter (flag) | default | status |
+### 4.1 `run_pipeline.py` parameters
+
+The following options belong to `run_pipeline.py` itself. Pass ns-3 options not listed here as extra `--name=value` arguments; they are forwarded unchanged.
+
+| parameter (flag) | default | stage | purpose |
+|---|---|---|---|
+| `--sim-time` | `60` | notebook | placement simulation duration, in minutes |
+| `--calc-interval` | `5` | notebook | minutes between placement/LoS snapshots |
+| `--n-ships` | `5` | notebook | number of ships |
+| `--placement-budget-s` | `10` | notebook | placement search budget in seconds |
+| `--uav-speed-kmh` | `130` | notebook | UAV cruise speed in km/h |
+| `--uav-min-alt-m` | `1500` | notebook | minimum UAV altitude in metres |
+| `--uav-max-alt-m` | `6100` | notebook | maximum UAV altitude in metres |
+| `--dem-file` | unset | notebook | input DEM GeoTIFF path |
+| `--export-dir` | `sim-out/exports/pipeline` | notebook/ns-3 | directory containing or receiving `nodes.csv` and `links.csv` |
+| `--plot-dir` | `sim-out/plots` | notebook | placement/LoS plot output directory |
+| `--skip-notebook` | false | pipeline | reuse an existing `--export-dir` instead of running placement generation |
+| `--notebook-file` | `losGenerationBands.py` beside the runner | notebook | alternate placement-generator module |
+| `--ns3-root` | required | ns-3 | path to the ns-3 checkout |
+| `--cc-file` | unset | ns-3 | alternate ns-3 program file or multi-file source directory |
+| `--out` | `sim-out/ns3/result` | ns-3 | output file prefix; relative paths are written under `sim-out/ns3` |
+| `--compare` | false | ns-3 | run both UAV and ships-only configurations against the same export |
+
+Any unrecognised `run_pipeline.py` argument is forwarded to the ns-3 program. This includes all of the flags in 4.2. Boolean ns-3 flags may be passed as bare `--flag` or as `--flag=0/1/true/false`.
+
+### 4.2 All forwarded ns-3 parameters
+
+The defaults below are the complete registry in `src/params.cc`; `--dir` and `--out` are normally supplied by `run_pipeline.py`, while `--useUav` is supplied automatically by `--compare`. The removed saturating-flow flags `--dataRateMbps` and `--lbandRateMbps` are rejected.
+
+| parameter (flag) | default | purpose |
+|---|---|---|
+| `dir` | `sim-out/exports/direct` | scenario export directory |
+| `out` | `result` | ns-3 output file prefix |
+| `routing` | `olsr` | routing protocol: `olsr` or `aodv` |
+| `useUav` | `1` | include UAV links and traffic destinations |
+| `nUav` | `1` | number of final node indices treated as UAVs |
+| `telemetryPeriodS` | `5` | telemetry round period in seconds |
+| `telemetryBytes` | `128` | telemetry application payload size in bytes |
+| `telemetryBurstPkts` | `1` | packets sent in each telemetry burst |
+| `telemetryPktGapUs` | `10000` | packet gap within a telemetry train, in microseconds |
+| `telemetryOrder` | `interleave` | `interleave` or `dest` packet scheduling |
+| `telemetryQos` | `1` | enable EF ToS/QoS handling for telemetry |
+| `dataPeriodMin` | `6` | Ku burst period in minutes |
+| `dataBytes` | `500000` | offered Ku payload per ship burst, in bytes |
+| `dataPktSize` | `1024` | Ku application packet size |
+| `dataPktGapMs` | `5` | Ku packet gap, in milliseconds |
+| `dataBurstRateMbps` | unset | optional pacing rate in Mbps; when unset, use `dataPktGapMs` |
+| `burstSync` | `0` | must remain `0`; bursts are staggered |
+| `burstJitterMs` | `10` | burst timing jitter in milliseconds |
+| `lossAttribution` | `1` | enable packet-loss cause attribution |
+| `drainS` | `2` | leave this much time for a burst/round to finish before simulation end |
+| `warmup` | `30` | warm-up time in seconds |
+| `stepS` | `300` | scenario snapshot step in seconds |
+| `simTime` | `0` | simulation length; `0` uses the scenario length |
+| `modeL` | `OfdmRate6Mbps` | L-band fixed/auto mode |
+| `modeKu` | `OfdmRate6Mbps` | Ku-band fixed/auto mode |
+| `stdL` | `80211a` | L-band Wi-Fi standard |
+| `stdKu` | `80211a` | Ku-band Wi-Fi standard |
+| `widthL` | `20` | L-band channel width in MHz |
+| `widthKu` | `20` | Ku-band channel width in MHz |
+| `rateAdapt` | `none` | rate adaptation: `none` or `ideal` |
+| `rtscts` | `0` | enable RTS/CTS |
+| `reqSnrDb` | `5` | legacy default required SNR in dB |
+| `reqSnrLDb` | unset | optional L-band required-SNR override |
+| `reqSnrKuDb` | unset | optional Ku-band required-SNR override |
+| `freqL` | `1.5` | L-band centre frequency in GHz |
+| `freqKu` | `16` | Ku-band centre frequency in GHz |
+| `txL` | `30` | ship L-band TX power in watts |
+| `txLUav` | `30` | UAV L-band TX power in watts |
+| `txKu` | `50` | Ku-band TX power in watts |
+| `gainL` | `3` | ship L-band antenna gain in dBi |
+| `gainLUav` | `3` | UAV L-band antenna gain in dBi |
+| `gainKuShip` | `30` | ship Ku-band antenna gain in dBi |
+| `gainKuUav` | `25` | UAV Ku-band antenna gain in dBi |
+| `nf` | `7` | receiver noise figure in dB |
+| `noiseDensityDbmHz` | `-174` | thermal noise density in dBm/Hz |
+| `rxMinDbm` | `-100` | received-signal objective threshold in dBm |
+| `phyMinRssiDbm` | `-101` | PHY detection/CCA/preamble RSSI threshold in dBm |
+| `fading` | `1` | enable per-packet Nakagami fading |
+| `fadeKssDb` | `6` | Rician K-factor for ship-to-ship links in dB |
+| `fadeKsuDb` | `10` | Rician K-factor for links touching a UAV in dB |
+| `pointSigmaShipDeg` | `1` | ship pointing RMS error per axis in degrees |
+| `pointSigmaUavDeg` | `1.5` | UAV pointing RMS error per axis in degrees |
+| `pointTauS` | `20` | pointing-error correlation time in seconds |
+| `pointCoeffDb` | `12` | pointing-loss coefficient in dB |
+| `pointCapDb` | `30` | maximum pointing loss in dB |
+| `beamK` | `27000` | beamwidth constant used to derive beamwidth from antenna gain |
+| `seaState` | `3` | Douglas sea state, `0..9` |
+| `seaTempC` | `20` | sea temperature in degrees C |
+| `salinity` | `35` | sea salinity in ppt |
+| `polV` | `1` | vertical polarisation; set `0` for horizontal |
+| `asymFactor` | `20` | two-ray asymptotic phase-switch factor |
+| `minSum` | `0.001` | two-ray magnitude clamp |
+| `refreshS` | `5` | link-loss refresh interval in seconds |
+| `rampS` | `20` | LoS appearance/disappearance fade duration in seconds |
+| `pinDataKu` | `1` | pin Ku data traffic to the Ku interface |
+| `rateOutageTarget` | `0.05` | maximum planner outage per link/attempt |
+| `kuTargetMbps` | `33.33` | Ku throughput target used for planner verdicts |
+| `lTargetMbps` | `5` | L throughput target used for planner verdicts |
+| `arpQueue` | `3` | ARP pending-queue size |
+| `assertRoutes` | `1` | fail routing-audit violations with exit code 3 |
+| `printRoutes` | `0` | print routing tables to the routes output file |
+| `run` | `1` | replication/run identifier |
+
+### 4.3 Assumptions and placeholders
+
+| parameter | default | status |
 |---|---|---|
 | L / Ku centre frequency (`freqL`, `freqKu`) | 1.5 / 16 GHz | scope |
 | L tx power ship / UAV (`txL`, `txLUav`), Ku (`txKu`) | 30 W / 30 W, 50 W | scope for ship L and Ku; UAV L power **assumed equal** to ship; units are watts |

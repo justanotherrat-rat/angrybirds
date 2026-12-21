@@ -1,0 +1,11 @@
+class,ship,offered,delivered,no_route,ip_drop,queue_drop,mac_retry_drop,phy_low_snr,phy_collision,ttl_expired,other,unaccounted,duplicates,accounting_ok
+telemetry,0,214200,214035,60,31,74,0,0,0,0,0,0,0,1
+telemetry,1,214200,214168,31,1,0,0,0,0,0,0,0,0,1
+telemetry,2,214200,214132,0,68,0,0,0,0,0,0,0,0,1
+telemetry,3,213900,213769,0,71,60,0,0,0,0,0,0,0,1
+telemetry,4,213900,213685,215,0,0,0,0,0,0,0,0,0,1
+data,0,90900,90737,0,163,0,0,0,0,0,0,0,0,1
+data,1,90900,90733,0,167,0,0,0,0,0,0,0,0,1
+data,2,90900,90741,0,159,0,0,0,0,0,0,0,0,1
+data,3,90900,90762,0,138,0,0,0,0,0,0,0,0,1
+data,4,90900,90678,0,222,0,0,0,0,0,0,0,0,1
